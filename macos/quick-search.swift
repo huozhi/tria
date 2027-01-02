@@ -37,11 +37,13 @@ final class QuickSearchController: NSObject, NSApplicationDelegate, NSPopoverDel
             return noErr
         }, 1, &event, Unmanaged.passUnretained(self).toOpaque(), &handler)
         if installed == noErr {
-            RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | shiftKey), key,
+            RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(controlKey | optionKey | cmdKey), key,
                                 GetApplicationEventTarget(), 0, &hotKey)
         }
-        status.button?.toolTip = hotKey == nil ? "Tria · Quick Search" : "Tria · Quick Search (⌃⇧Space)"
+        status.button?.toolTip = hotKey == nil ? "Tria · Quick Search" : "Tria · Quick Search (⌃⌥⌘J)"
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationWillTerminate(_ notification: Notification) {
         if let hotKey { UnregisterEventHotKey(hotKey) }
@@ -63,7 +65,6 @@ final class QuickSearchController: NSObject, NSApplicationDelegate, NSPopoverDel
             openDictionary?()
         })
         popover.contentViewController = NSHostingController(rootView: view)
-        NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
@@ -92,13 +93,16 @@ private struct QuickSearch: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search Tria", text: $input)
                     .textFieldStyle(.plain).font(.title3).focused($focused)
-                    .onSubmit { expand(query) }
+                    .onSubmit {
+                        if !query.isEmpty { library.remember(query) }
+                        focused = true
+                    }
                     .onKeyPress(.downArrow) { move(1) }
                     .onKeyPress(.upArrow) { move(-1) }
                 Button { input = ""; focused = true } label: { Image(systemName: "xmark.circle.fill") }
                     .opacity(input.isEmpty ? 0 : 1).disabled(input.isEmpty).help("Clear")
                 Button { expand(query) } label: { Image(systemName: "arrow.up.right.square") }
-                    .help("Open in Tria (Return)")
+                    .help("Open in Tria")
             }.buttonStyle(.plain).padding(.horizontal, 16).frame(height: 52)
             Divider()
             ScrollView {
@@ -138,9 +142,9 @@ private struct QuickSearch: View {
             }.id(query)
             Divider()
             HStack {
-                Text(shortcut ? "⌃⇧Space" : "Tria")
+                Text(shortcut ? "⌃⌥⌘J" : "Tria")
                 Spacer()
-                Text("↩ Open in Tria     esc Close")
+                Text("↩ Save to Recent     esc Close")
             }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).frame(height: 32)
         }
         .frame(width: 410, height: 360)
