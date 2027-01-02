@@ -20,6 +20,13 @@ Prepare Apple Intelligence or the language packs in system settings before going
 The app has no model downloader or cloud fallback. Pronunciation uses installed voices.
 Saved entries and recent lookups stay in local preferences. Clear history in the sidebar.
 
+## Quick Search
+
+While Tria is running, click the book icon in the Mac menu bar or press
+Control–Shift–Space to look up a word or translate a sentence. Use ↑ and ↓
+to browse exact matches, Return to open the query in Tria, or Esc to dismiss.
+The icon still works if another app has reserved the shortcut.
+
 ## Install
 
 [Download the latest macOS disk image](https://github.com/huozhi/duolingua/releases/latest)

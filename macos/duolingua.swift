@@ -2,18 +2,26 @@ import SwiftUI
 
 @main
 struct Tria: App {
+    @NSApplicationDelegateAdaptor(QuickSearchController.self) private var quick
     var body: some Scene {
         Window("Tria", id: "dictionary") {
-            Workspace()
+            Workspace(library: quick.library, quick: quick)
                 .frame(minWidth: 740, minHeight: 520)
         }
         .defaultSize(width: 940, height: 660)
         .windowToolbarStyle(.unifiedCompact)
+        .commands {
+            CommandGroup(after: .newItem) {
+                Button("Quick Search") { quick.toggle() }
+            }
+        }
     }
 }
 
 struct Workspace: View {
-    @StateObject private var library = Library()
+    @ObservedObject var library: Library
+    @ObservedObject var quick: QuickSearchController
+    @Environment(\.openWindow) private var openWindow
     @State private var input = ""
     @State private var token = ""
     @State private var reading = false
@@ -92,10 +100,21 @@ struct Workspace: View {
         .tint(accent)
         .onAppear {
             focused = true
+            let open = openWindow
+            quick.openDictionary = {
+                NSApp.activate()
+                open(id: "dictionary")
+            }
             let args = CommandLine.arguments
             if input.isEmpty, let index = args.firstIndex(of: "--query"), index + 1 < args.count {
                 navigate(args[index + 1])
             }
+        }
+        .onChange(of: quick.pendingQuery, initial: true) { _, pending in
+            guard let value = pending else { return }
+            if !value.isEmpty { navigate(value) }
+            focused = true
+            quick.pendingQuery = nil
         }
         .onChange(of: library.selected) { _, _ in
             if !focused, let hit = library.current { library.remember(hit.label) }
@@ -219,7 +238,13 @@ struct Workspace: View {
 
                 }
             }.listStyle(.sidebar).scrollContentBackground(.hidden)
-            .onChange(of: library.selected) { _, id in if let id { proxy.scrollTo(id) } }
+            .onChange(of: quick.pendingQuery, initial: true) { _, pending in
+            guard let value = pending else { return }
+            if !value.isEmpty { navigate(value) }
+            focused = true
+            quick.pendingQuery = nil
+        }
+        .onChange(of: library.selected) { _, id in if let id { proxy.scrollTo(id) } }
         }
     }
 

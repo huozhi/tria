@@ -20,6 +20,10 @@ final class Library: ObservableObject {
         problem = lexicon == nil
     }
 
+    func quickMatches(_ text: String) -> [Match] {
+        (try? lexicon?.search(text).filter(\.exact)) ?? []
+    }
+
     func lookup(_ word: String) {
         do {
             matches = try lexicon?.search(word) ?? []
